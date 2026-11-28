@@ -16,7 +16,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     container:
-      image: ghcr.io/vac-dev-team/vac-factory@sha256:4013a55ac308338b7ed12b8d0723bdfcaf2258da0ee9a82e1b794d1f4366e8fc
+      image: ghcr.io/vac-dev-team/vac-factory@sha256:a7be6190e2858c19615a552d5a9e012e2f2d2f70b430952587fa23f9db853aeb
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -41,7 +41,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     container:
-      image: ghcr.io/vac-dev-team/vac-factory@sha256:4013a55ac308338b7ed12b8d0723bdfcaf2258da0ee9a82e1b794d1f4366e8fc
+      image: ghcr.io/vac-dev-team/vac-factory@sha256:a7be6190e2858c19615a552d5a9e012e2f2d2f70b430952587fa23f9db853aeb
     strategy:
       fail-fast: false
       matrix:
