@@ -21,6 +21,11 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
+      # The image holds the crates of the lock file it was built from. A pull request that changes
+      # Cargo.lock names crates the image lacks, and the offline checks then stop before they judge
+      # anything. Fetching downloads and checks them against the lock's checksums; it runs none of their code.
+      - name: Fetch the crates the lock file names
+        run: cargo fetch --locked
       - name: Run the checks
         run: scripts/check.sh
 
@@ -56,6 +61,11 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
+      # The image holds the crates of the lock file it was built from. A pull request that changes
+      # Cargo.lock names crates the image lacks, and the offline checks then stop before they judge
+      # anything. Fetching downloads and checks them against the lock's checksums; it runs none of their code.
+      - name: Fetch the crates the lock file names
+        run: cargo fetch --locked
       - name: Seed the fault
         shell: bash
         env:
