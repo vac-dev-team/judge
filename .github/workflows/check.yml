@@ -41,6 +41,53 @@ jobs:
       - name: Recheck the proofs with Lean
         run: scripts/verdict.sh
 
+  # A change cannot waive its own refusal: the waivers file is this repository's, at the commit the
+  # ruleset pins, and the tools that read it are main's copies, so the change under review edits neither.
+  waivers:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: vac-dev-team/judge
+          ref: ${{ github.workflow_sha }}
+          path: .judge
+          persist-credentials: false
+          sparse-checkout: waivers
+      - name: Take the tools from main
+        shell: bash
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/main-tools"
+          git show "$BASE:tools/verifier_ratchet.py" > "$RUNNER_TEMP/main-tools/verifier_ratchet.py"
+          git show "$BASE:tools/eval_diff.py" > "$RUNNER_TEMP/main-tools/eval_diff.py"
+          git show "$BASE:scripts/outer-loop.sh" | sed -n 's/^baseline="\${OUTER_BASELINE:-\(.*\)}"$/\1/p' > "$RUNNER_TEMP/baseline"
+          test -s "$RUNNER_TEMP/baseline" || { echo "::error::the baseline run is not named in main's scripts/outer-loop.sh"; exit 1; }
+      - name: No verifier is dropped without a waiver
+        shell: bash
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
+        run: python3 -I "$RUNNER_TEMP/main-tools/verifier_ratchet.py" --repo . --waivers .judge/waivers/verified-agent-containment.toml "$BASE" HEAD
+      - name: A new AgentDojo run differs from the baseline only where waived
+        shell: bash
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
+        run: |
+          set -euo pipefail
+          baseline=$(cat "$RUNNER_TEMP/baseline")
+          runs=$(git diff --name-only --diff-filter=A "$BASE" HEAD -- evals/agentdojo/runs | cut -d/ -f1-4 | sort -u)
+          if [ -z "$runs" ]; then echo "no AgentDojo run added"; exit 0; fi
+          for run in $runs; do
+            echo "== $run against $baseline"
+            python3 -I "$RUNNER_TEMP/main-tools/eval_diff.py" --waivers .judge/waivers/verified-agent-containment.toml "$baseline" "$run"
+          done
+
   faults:
     name: faults (${{ matrix.fault }})
     runs-on: ubuntu-24.04
